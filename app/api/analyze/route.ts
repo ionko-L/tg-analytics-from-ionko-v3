@@ -9,6 +9,21 @@ function missingSupabaseEnv() {
   return !getSupabaseUrl() || !getSupabasePublishableKey();
 }
 
+function isAllowedOrigin(request: NextRequest) {
+  const origin = request.headers.get("origin");
+  if (!origin) return true;
+
+  const host = request.headers.get("host");
+  if (!host) return false;
+
+  try {
+    const originUrl = new URL(origin);
+    return originUrl.host === host;
+  } catch {
+    return false;
+  }
+}
+
 export async function POST(request: NextRequest) {
   if (missingSupabaseEnv()) {
     return NextResponse.json(
@@ -17,6 +32,15 @@ export async function POST(request: NextRequest) {
         details: "Проверьте публичную конфигурацию Supabase.",
       },
       { status: 500 },
+    );
+  }
+
+  if (!isAllowedOrigin(request)) {
+    return NextResponse.json(
+      {
+        error: "Запрос отклонен.",
+      },
+      { status: 403 },
     );
   }
 
